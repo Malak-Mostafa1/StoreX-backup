@@ -28,5 +28,6 @@ public sealed class SqlServerMigrationsTests
 
         Assert.Contains("20261112165445_InitialCreate", appliedMigrations);
         Assert.Contains("20261112205810_AddAuditLogs", appliedMigrations);
+        Assert.Contains("20261128070539_AddAccountingPartiesTreasury", appliedMigrations);
     }
 }
