@@ -2,7 +2,10 @@ using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 
 using StoreX.Api.Infrastructure.Persistence.Auditing;
+using StoreX.Api.Modules.Accounting.Domain;
 using StoreX.Api.Modules.Organization.Entities;
+using StoreX.Api.Modules.Parties.Domain;
+using StoreX.Api.Modules.Treasury.Domain;
 using StoreX.Api.Shared;
 
 namespace StoreX.Api.Infrastructure.Persistence;
@@ -16,6 +19,28 @@ public sealed class StoreXDbContext : DbContext
     }
 
     public DbSet<Branch> Branches => Set<Branch>();
+
+    public DbSet<Account> Accounts => Set<Account>();
+
+    public DbSet<AccountingPeriod> AccountingPeriods => Set<AccountingPeriod>();
+
+    public DbSet<JournalEntry> JournalEntries => Set<JournalEntry>();
+
+    public DbSet<JournalLine> JournalLines => Set<JournalLine>();
+
+    public DbSet<Customer> Customers => Set<Customer>();
+
+    public DbSet<Supplier> Suppliers => Set<Supplier>();
+
+    public DbSet<Cashbox> Cashboxes => Set<Cashbox>();
+
+    public DbSet<BankAccount> BankAccounts => Set<BankAccount>();
+
+    public DbSet<Receipt> Receipts => Set<Receipt>();
+
+    public DbSet<Payment> Payments => Set<Payment>();
+
+    public DbSet<CashTransfer> CashTransfers => Set<CashTransfer>();
 
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 

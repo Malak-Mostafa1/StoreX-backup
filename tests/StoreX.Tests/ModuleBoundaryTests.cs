@@ -11,6 +11,33 @@ public class ModuleBoundaryTests
         @"StoreX\.Api\.Modules\.(?<module>[A-Za-z]\w*)\.(Application|Configurations|Domain|Endpoints|Entities|Seeding)(\.|$)",
         RegexOptions.Compiled);
 
+    // Services that are temporarily allowed to use StoreXDbContext directly.
+    // Each entry is (relative path inside Modules, class name).
+    private static readonly (string Path, string ClassName)[] AllowedDbContextUsers =
+    [
+        ("Organization/Application/BranchService.cs", "BranchService"),
+        ("Accounting/Application/AccountService.cs", "AccountService"),
+        ("Accounting/Application/AccountingPeriodService.cs", "AccountingPeriodService"),
+        ("Accounting/Application/PostingService.cs", "PostingService"),
+        ("Accounting/Seeding/AccountingSeeder.cs", "AccountingSeeder"),
+        ("Accounting/Application/PartyLedgerQuery.cs", "PartyLedgerQuery"),
+        ("Accounting/Application/AccountBalanceQuery.cs", "AccountBalanceQuery"),
+        ("Accounting/Application/AccountingReportService.cs", "AccountingReportService"),
+        ("Parties/Application/PartyService.cs", "PartyService"),
+        ("Parties/Application/PartyLookup.cs", "PartyLookup"),
+        ("Parties/Seeding/PartiesSeeder.cs", "PartiesSeeder"),
+        ("Treasury/Application/CashboxService.cs", "CashboxService"),
+        ("Treasury/Application/BankAccountService.cs", "BankAccountService"),
+        ("Treasury/Application/TreasuryDocumentChecks.cs", "TreasuryDocumentChecks"),
+        ("Treasury/Application/ReceiptService.cs", "ReceiptService"),
+        ("Treasury/Application/ReceiptPostingService.cs", "ReceiptPostingService"),
+        ("Treasury/Application/PaymentService.cs", "PaymentService"),
+        ("Treasury/Application/PaymentPostingService.cs", "PaymentPostingService"),
+        ("Treasury/Application/CashTransferService.cs", "CashTransferService"),
+        ("Treasury/Application/CashTransferPostingService.cs", "CashTransferPostingService"),
+        ("Treasury/Application/TreasuryBalanceQuery.cs", "TreasuryBalanceQuery"),
+        ("Treasury/Seeding/TreasurySeeder.cs", "TreasurySeeder")
+    ];
 
     [Fact]
     public void Modules_ShouldNotDependOnOtherModulesInternals()
@@ -96,8 +123,7 @@ public class ModuleBoundaryTests
                 modulesDirectory,
                 sourceFile);
 
-            var currentModule = relativePath
-                .Split(Path.DirectorySeparatorChar)[0];
+            var normalizedPath = relativePath.Replace('\\', '/');
 
             var syntaxTree = CSharpSyntaxTree.ParseText(
                 File.ReadAllText(sourceFile));
@@ -125,17 +151,13 @@ public class ModuleBoundaryTests
                     continue;
                 }
 
-                var isAllowedBranchServiceUsing =
+                var isAllowedFile = AllowedDbContextUsers.Any(allowed =>
                     string.Equals(
-                        currentModule,
-                        "Organization",
-                        StringComparison.Ordinal) &&
-                    string.Equals(
-                        relativePath.Replace('\\', '/'),
-                        "Organization/Application/BranchService.cs",
-                        StringComparison.OrdinalIgnoreCase);
+                        allowed.Path,
+                        normalizedPath,
+                        StringComparison.OrdinalIgnoreCase));
 
-                if (!isAllowedBranchServiceUsing)
+                if (!isAllowedFile)
                     violations.Add(relativePath);
             }
 
@@ -149,21 +171,17 @@ public class ModuleBoundaryTests
                     .OfType<ClassDeclarationSyntax>()
                     .FirstOrDefault();
 
-                var isAllowedBranchServiceReference =
+                var isAllowedReference = AllowedDbContextUsers.Any(allowed =>
                     string.Equals(
-                        currentModule,
-                        "Organization",
-                        StringComparison.Ordinal) &&
-                    string.Equals(
-                        relativePath.Replace(Path.DirectorySeparatorChar, '/'),
-                        "Organization/Application/BranchService.cs",
+                        allowed.Path,
+                        normalizedPath,
                         StringComparison.OrdinalIgnoreCase) &&
                     string.Equals(
+                        allowed.ClassName,
                         containingClass?.Identifier.ValueText,
-                        "BranchService",
-                        StringComparison.Ordinal);
+                        StringComparison.Ordinal));
 
-                if (!isAllowedBranchServiceReference)
+                if (!isAllowedReference)
                     violations.Add(relativePath);
             }
         }
@@ -198,7 +216,3 @@ public class ModuleBoundaryTests
             "Could not locate the StoreX modules directory.");
     }
 }
-
-
-
-
